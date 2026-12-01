@@ -93,12 +93,13 @@ async function playAll(b){if(!S)return;if(b.dataset.on){allRun++;S.cancel();b.da
     await speak(SENTS[i][0]);if(id!==allRun)return;await new Promise(r=>setTimeout(r,600))}
   if(id===allRun){b.dataset.on='';b.textContent='▶ 全篇聽 Listen all';document.querySelectorAll('.card.reading').forEach(x=>x.classList.remove('reading'))}}
 function focusCard(i){document.querySelectorAll('.card.now').forEach(c=>c.classList.remove('now'));$('c'+i).classList.add('now')}
+const UA=navigator.userAgent,IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(/Safari/.test(UA)&&!/Chrome|Chromium|CriOS|Edg|Android|FxiOS/.test(UA));
 let NOREC=false;try{NOREC=localStorage.getItem('shNoRec')==='1'}catch(_){}
 function record(i,btn){if(!REC){warn('⚠️ 這個瀏覽器不能做發音檢查，請改用 Chrome 或 Edge。');return}
   if(busy)return;busy=true;focusCard(i);if(S)S.cancel();PL.pause();
   const res=$('r'+i);res.className='res show';
   /* 先啟動語音辨識（iPhone 要在按下的當下啟動，並讓辨識先拿到麥克風） */
-  const r=new REC();r.lang='en-US';r.interimResults=true;r.maxAlternatives=3;r.continuous=true;
+  const r=new REC();r.lang='en-US';r.interimResults=true;r.maxAlternatives=3;r.continuous=!IOS;  /* iPhone/iPad/Safari 的連續模式常常收不到字，改用單句模式 */
   let segs=[],alts=[],lastTxt='',got=false,started=false,mr=null,chunks=[],stream=null,usedRec=false,tSil=null,tMax=null,ended=false;
   const stop=()=>{try{r.stop()}catch(_){}};
   const arm=()=>{clearTimeout(tSil);tSil=setTimeout(stop,got?1800:9000)};
@@ -143,6 +144,7 @@ $('backBtn').onclick=()=>{try{if(window.opener&&!window.opener.closed){window.op
 window.addEventListener('load',()=>{if(!window.opener){const w=document.getElementById('warn');w.innerHTML='<div class="warn">📌 這個練習室要從 <b>Unit 4 講義 → 第 5 區「🎤 打開跟讀練習室」</b> 按鈕打開，成績才會記錄到你的學校帳號。直接打開也可以練習，但不會記錄。</div>'+w.innerHTML}});
 </script>
 </body></html>
+
 
 
 
