@@ -65,7 +65,14 @@ function loadV(){if(!S)return;const vs=S.getVoices().filter(v=>/^en/i.test(v.lan
   $('voice').innerHTML=groups.map(([r,l])=>`<optgroup label="${r?FLAG[r]+'口音':'🌏 其他口音'}">${l.map(v=>`<option value="${v.name.replace(/"/g,'&quot;')}">${nice(v)}</option>`).join('')}</optgroup>`).join('');
   if(keep&&vs.some(v=>v.name===keep))$('voice').value=keep;else{const d=vs.find(v=>reg(v)==='US'&&/natural|online/i.test(v.name))||vs.find(v=>reg(v)==='US')||vs[0];$('voice').value=d.name}}
 if(S){S.onvoiceschanged=loadV;loadV();setTimeout(loadV,500);setTimeout(loadV,1500)}
-function speak(t){return new Promise(res=>{if(!S){res();return}S.cancel();const u=new SpeechSynthesisUtterance(t);const v=VS.find(x=>x.name===$('voice').value);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=+$('rate').value;u.onend=u.onerror=res;S.speak(u)})}
+/* iPhone：把音訊模式切回「播放」（錄音後常常卡在錄音模式，聽不到聲音；也讓靜音開關打開時還能聽到） */
+function audioMode(m){try{if(navigator.audioSession)navigator.audioSession.type=m}catch(_){}}
+function speak(t){return new Promise(res=>{if(!S){res();return}audioMode('playback');
+  const u=new SpeechSynthesisUtterance(t);const v=VS.find(x=>x.name===$('voice').value);if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.rate=+$('rate').value;
+  let done=false;const fin=()=>{if(!done){done=true;res()}};u.onend=u.onerror=fin;window._lastU=u;  /* 留住 utterance，iPhone 才不會中途被回收 */
+  try{S.resume()}catch(_){}
+  if(S.speaking||S.pending){S.cancel();setTimeout(()=>S.speak(u),120)}else S.speak(u);   /* iPhone：cancel 後馬上 speak 會被吃掉 */
+  setTimeout(()=>{if(!done&&!S.speaking&&!S.pending)fin()},Math.max(4000,t.length*180))})}
 /* scoring */
 const NUM={zero:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9',ten:'10'};
 function norm(s){const w=String(s).toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z0-9' ]+/g,' ').split(/\s+/).filter(Boolean).map(x=>NUM[x]||x.replace(/^'+|'+$/g,'')).filter(Boolean);
@@ -103,6 +110,7 @@ function record(i,btn){if(!REC){warn('⚠️ 這個瀏覽器不能做發音檢�
   if(busy)return;busy=true;focusCard(i);if(S)S.cancel();PL.pause();
   const res=$('r'+i);res.className='res show';
   /* 先啟動語音辨識（iPhone 要在按下的當下啟動，並讓辨識先拿到麥克風） */
+  audioMode('play-and-record');let lastErr='';
   const r=new REC();r.lang='en-US';r.interimResults=true;r.maxAlternatives=3;r.continuous=!IOS;  /* iPhone/iPad/Safari 的連續模式常常收不到字，改用單句模式 */
   let segs=[],alts=[],lastTxt='',got=false,started=false,mr=null,chunks=[],stream=null,usedRec=false,tSil=null,tMax=null,ended=false;
   const stop=()=>{try{r.stop()}catch(_){}};
@@ -113,9 +121,9 @@ function record(i,btn){if(!REC){warn('⚠️ 這個瀏覽器不能做發音檢�
       stream=st;usedRec=true;try{mr=new MediaRecorder(st,{audioBitsPerSecond:32000})}catch(_){mr=new MediaRecorder(st)}mr.ondataavailable=ev=>chunks.push(ev.data);mr.start()}).catch(()=>{})}};
   r.onresult=ev=>{got=true;const R=[...ev.results];lastTxt=R.map(x=>x[0].transcript).join(' ').replace(/\s+/g,' ').trim();res.innerHTML='🎧 '+lastTxt.replace(/</g,'&lt;');
     const head=R.slice(0,-1).map(x=>x[0].transcript).join(' '),last=R[R.length-1];alts=[];for(let k=0;k<last.length;k++)alts.push((head+' '+last[k].transcript).trim());arm()};
-  r.onerror=ev=>{const m={'not-allowed':'🎤 語音辨識沒有權限使用麥克風。iPhone：設定 → Safari → 麥克風 →「允許」；或按網址列左邊的圖示允許麥克風，再按一次 🎤。','audio-capture':'🎤 麥克風被別的程式占用或找不到。請關掉其他正在用麥克風的 App（LINE 通話、錄音、視訊），再試一次。','network':'🌐 語音辨識需要網路，請確認網路後再試。','service-not-allowed':'🎤 這個瀏覽器不能使用語音辨識。iPhone 請到 設定 → Siri → 開啟「聽寫」；其他手機請改用 Chrome。'}[ev.error];
+  r.onerror=ev=>{lastErr=ev.error||'';const m={'not-allowed':'🎤 語音辨識沒有權限使用麥克風。iPhone：設定 → Safari → 麥克風 →「允許」；或按網址列左邊的圖示允許麥克風，再按一次 🎤。','audio-capture':'🎤 麥克風被別的程式占用或找不到。請關掉其他正在用麥克風的 App（LINE 通話、錄音、視訊），再試一次。','network':'🌐 語音辨識需要網路，請確認網路後再試。','service-not-allowed':'🎤 這個瀏覽器不能使用語音辨識。iPhone 請到 設定 → Siri → 開啟「聽寫」；其他手機請改用 Chrome。'}[ev.error];
     if(m)warn(m+' <small>（'+ev.error+'）</small>')};
-  r.onend=()=>{ended=true;clearTimeout(tSil);clearTimeout(tMax);btn.classList.remove('on');btn.textContent='🎤 再唸一次';btn.onclick=null;
+  r.onend=()=>{ended=true;setTimeout(()=>audioMode('playback'),400);clearTimeout(tSil);clearTimeout(tMax);btn.classList.remove('on');btn.textContent='🎤 再唸一次';btn.onclick=null;
     busy=false;const list=alts.length?alts:(lastTxt?[lastTxt]:[]);
     if(mr&&mr.state!=='inactive'){mr.onstop=()=>{const mt=mr.mimeType||'audio/mp4',bl=new Blob(chunks,{type:mt});audio[i]=URL.createObjectURL(bl);document.querySelector(`[data-me="${i}"]`).style.display='';
         if(stream)stream.getTracks().forEach(t=>t.stop());
@@ -125,7 +133,7 @@ function record(i,btn){if(!REC){warn('⚠️ 這個瀏覽器不能做發音檢�
     if(list.length){grade(i,list);return}
     if(usedRec&&!NOREC){NOREC=true;try{localStorage.setItem('shNoRec','1')}catch(_){}
       res.innerHTML='🔧 這支手機不能同時「錄音」和「AI 聽發音」，已自動改成只做 AI 發音檢查（不保留錄音）。<b>請再按一次 🎤 唸一次。</b>';return}
-    res.innerHTML='😶 AI 沒有聽到你的聲音。請：① 看到 🔴「現在請開始唸」再開口 ② 手機拿近一點、大聲一點 ③ 關掉其他用麥克風的 App（例如 LINE 通話），再試一次。'};
+    res.innerHTML='😶 AI 沒有聽到你的聲音。請：① 看到 🔴「現在請開始唸」再開口 ② 手機拿近一點、大聲一點 ③ 關掉其他用麥克風的 App（例如 LINE 通話），再試一次。'+(lastErr?' <small class="muted">（'+lastErr+'）</small>':'')};
   try{r.start()}catch(err){busy=false;btn.classList.remove('on');btn.textContent='🎤 跟著唸';btn.onclick=null;res.innerHTML='⚠️ 麥克風還沒準備好，請再按一次 🎤。'}}
 function grade(i,alts,au,mt){const toks=tokens(SENTS[i][0]).filter(t=>t.key);const tk=toks.map(t=>t.key);
   let bestA=null;for(const h of alts){const ok=align(tk,norm(h));const sc=Math.round(ok.filter(Boolean).length*100/tk.length);if(!bestA||sc>bestA.sc)bestA={sc,ok,h}}
@@ -148,6 +156,7 @@ $('backBtn').onclick=()=>{try{if(window.opener&&!window.opener.closed){window.op
 window.addEventListener('load',()=>{if(!window.opener){const w=document.getElementById('warn');w.innerHTML='<div class="warn">📌 這個練習室要從 <b>Unit 4 講義 → '+(SET===2?'第 10 區 Shadowing 2':'第 5 區 Shadowing')+'「🎤 打開跟讀練習室」</b> 按鈕打開，成績才會記錄到你的學校帳號。直接打開也可以練習，但不會記錄。</div>'+w.innerHTML}});
 </script>
 </body></html>
+
 
 
 
