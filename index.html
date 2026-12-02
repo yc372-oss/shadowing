@@ -32,6 +32,7 @@ button:hover{filter:brightness(.96)}.b-rec{background:#ff5a6e;color:#fff}.b-rec.
 #hubBtn,#backBtn{border-radius:999px;padding:9px 14px;font:700 15px 'Fredoka','Noto Sans TC',sans-serif;text-decoration:none;cursor:pointer;border:0}
 #hubBtn{background:#2b5fd9;color:#fff;display:none}#hubBtn.on{display:inline-block}#backBtn{background:var(--gold);color:var(--navy)}
 .card.reading{outline:3px solid #7fb2ff;background:#fffdf0}.b-all{background:#2bb38a;color:#fff}
+.who{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;font-size:15px;margin-right:8px;flex:none}.whoW{background:#ef6b5b}.whoM{background:#19b3a1}
 </style></head><body><div class="wrap">
 <div class="hdr"><h1>🎤 Shadowing 跟讀練習</h1><div class="hbtns"><button id="backBtn" title="回到 Unit 4 講義">↩ 回到講義</button><a id="hubBtn" href="https://script.google.com/macros/s/AKfycbxbvCl1gakDY4ppxQBd0KA093N7wQdug2qWZ4zUHDwpBw4dsEU08CdjHzb68DXPdx7I/exec" title="回到英文課程講義總覽（只有老師看得到）">📚 講義總覽</a></div></div>
 <p class="sub">Unit 4 · "Let me tell you about digital currency!" 跟同學介紹數位貨幣</p>
@@ -46,7 +47,10 @@ button:hover{filter:brightness(.96)}.b-rec{background:#ff5a6e;color:#fff}.b-rec.
 <div id="list"></div>
 </div>
 <script>
-const SENTS=[["Hi everyone! Today I want to tell you about digital currency.", "大家好！今天我想跟大家介紹數位貨幣。"], ["Digital currency is money that only exists online. You can't hold it in your hand.", "數位貨幣是只存在網路上的錢，你沒辦法把它拿在手上。"], ["You don't need a bank in the middle. The money goes straight from me to you.", "中間不需要銀行，錢直接從我這裡到你那裡。"], ["Bitcoin is the most famous one. It uses cryptography to keep every transaction safe.", "比特幣是最有名的一種，它用密碼學讓每一筆交易都很安全。"], ["Have you ever bought coins in a game? That's a kind of virtual currency, too.", "你有在遊戲裡買過金幣嗎？那也是一種虛擬貨幣喔。"], ["Some countries are making their own digital money. It's called a CBDC.", "有些國家正在做自己的數位貨幣，叫做 CBDC（央行數位貨幣）。"], ["The good part is that the records are transparent, so everyone can check them.", "好處是紀錄是透明的，所以大家都可以查。"], ["But be careful! Your wallet can be hacked, so keep your password safe.", "不過要小心！你的錢包可能會被駭，所以密碼要保管好。"], ["The price can go up and down really fast. It's super volatile.", "價格可能漲跌得很快，非常不穩定。"], ["So, would you try digital money? Tell me what you think. Thanks for listening!", "所以，你會想試試數位貨幣嗎？告訴我你的想法。謝謝大家聽我說！"]];
+const SETS={1:[["Hi everyone! Today I want to tell you about digital currency.", "大家好！今天我想跟大家介紹數位貨幣。"], ["Digital currency is money that only exists online. You can't hold it in your hand.", "數位貨幣是只存在網路上的錢，你沒辦法把它拿在手上。"], ["You don't need a bank in the middle. The money goes straight from me to you.", "中間不需要銀行，錢直接從我這裡到你那裡。"], ["Bitcoin is the most famous one. It uses cryptography to keep every transaction safe.", "比特幣是最有名的一種，它用密碼學讓每一筆交易都很安全。"], ["Have you ever bought coins in a game? That's a kind of virtual currency, too.", "你有在遊戲裡買過金幣嗎？那也是一種虛擬貨幣喔。"], ["Some countries are making their own digital money. It's called a CBDC.", "有些國家正在做自己的數位貨幣，叫做 CBDC（央行數位貨幣）。"], ["The good part is that the records are transparent, so everyone can check them.", "好處是紀錄是透明的，所以大家都可以查。"], ["But be careful! Your wallet can be hacked, so keep your password safe.", "不過要小心！你的錢包可能會被駭，所以密碼要保管好。"], ["The price can go up and down really fast. It's super volatile.", "價格可能漲跌得很快，非常不穩定。"], ["So, would you try digital money? Tell me what you think. Thanks for listening!", "所以，你會想試試數位貨幣嗎？告訴我你的想法。謝謝大家聽我說！"]],2:[["W", "I was thinking about buying some digital currency, but I'm concerned.", "我一直在考慮買一些數位貨幣，但我有點擔心。"], ["M", "What are you worried about?", "你擔心什麼？"], ["W", "I'm concerned about value and security.", "我擔心它的價值和安全性。"], ["M", "Well, some of them do fluctuate a lot in value. Have you considered a CBDC?", "嗯，有些的價值確實波動很大。你有考慮過 CBDC 嗎？"], ["W", "A CBDC? No, what's that, another kind of cryptocurrency?", "CBDC？沒有耶，那是什麼？另一種加密貨幣嗎？"], ["M", "Sort of, it means central bank digital currency. They're created and regulated by a central bank.", "算是吧，它的意思是「央行數位貨幣」，由中央銀行發行和管理。"], ["W", "I heard about bitcoin going up and dropping and dogecoin being even worse. These don't?", "我聽說比特幣漲漲跌跌，狗狗幣更糟。這些（CBDC）不會嗎？"], ["M", "They shouldn't, because CBDCs are backed by a country's central bank.", "應該不會，因為 CBDC 有國家的中央銀行做後盾。"], ["W", "So they are more stable and secure?", "所以它們比較穩定、也比較安全？"], ["M", "Yes, but they probably won't increase much in value.", "對，不過它們的價值大概不太會增加。"]]},SET=new URLSearchParams(location.search).get('set')==='2'?2:1;
+const SENTS=SETS[SET].map(x=>x.length===3?[x[1],x[2],x[0]]:x);  /* [英文, 中文, 說話的人] */
+const SUBS={1:'Unit 4 · "Let me tell you about digital currency!" 跟同學介紹數位貨幣',2:'Unit 4 · Listening 對話：W &amp; M 聊數位貨幣（CBDC）'};
+document.querySelector('p.sub').innerHTML=SUBS[SET];document.title='🎤 Shadowing '+(SET===2?'2 ':'')+'跟讀練習 · Unit 4';
 const S=window.speechSynthesis,REC=window.SpeechRecognition||window.webkitSpeechRecognition;
 const $=id=>document.getElementById(id);const best={};let busy=false;
 function warn(h){$('warn').innerHTML=h?`<div class="warn">${h}</div>`:''}
@@ -74,7 +78,7 @@ function align(target,heard){const a=target,b=heard,n=a.length,m=b.length,L=Arra
 function tokens(t){return t.split(/\s+/).map(w=>({raw:w,key:norm(w).join('')}))}
 /* cards */
 $('tot').textContent=SENTS.length;
-$('list').innerHTML=SENTS.map(([e,z],i)=>`<div class="card" id="c${i}"><div class="top"><span class="num">${i+1}</span><div class="en" id="e${i}">${tokens(e).map((t,k)=>`<span class="w" data-k="${k}">${t.raw}</span>`).join(' ')}<div class="zh">${z}</div></div><button class="zb" data-z="${i}">中</button></div>
+$('list').innerHTML=SENTS.map(([e,z,who],i)=>`<div class="card" id="c${i}"><div class="top"><span class="num">${i+1}</span>${who?`<span class="who who${who}">${who}</span>`:''}<div class="en" id="e${i}">${tokens(e).map((t,k)=>`<span class="w" data-k="${k}">${t.raw}</span>`).join(' ')}<div class="zh">${z}</div></div><button class="zb" data-z="${i}">中</button></div>
 <div class="btns"><button class="b-play" data-p="${i}">🔊 聽</button><button class="b-rec" data-r="${i}">🎤 跟著唸</button><button data-me="${i}" style="display:none">▶ 聽我自己</button></div>
 <div class="res" id="r${i}"></div></div>`).join('');
 const audio={};const PL=new Audio();PL.setAttribute('playsinline','');
@@ -129,21 +133,22 @@ function grade(i,alts,au,mt){const toks=tokens(SENTS[i][0]).filter(t=>t.key);con
   const sc=bestA.sc,cls=sc>=80?'s-hi':sc>=60?'s-mid':'s-lo',msg=sc>=90?'🌟 Excellent! 發音很棒！':sc>=80?'👍 Good job! 很好！':sc>=60?'💪 不錯，紅色的字再練一下':'🔁 慢一點、清楚一點，再試一次';
   $('r'+i).innerHTML=`<span class="score ${cls}">${sc}</span>${msg}<div class="heard">AI 聽到：「${bestA.h.trim().replace(/</g,'&lt;')}」<span class="saved" id="sv${i}"></span></div>`;
   best[i]=Math.max(best[i]||0,sc);$('c'+i).classList.toggle('pass',best[i]>=80);$('done').textContent=Object.values(best).filter(x=>x>=80).length;
-  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);PEND[id]={src:'shadow',id,i,score:sc,heard:bestA.h.trim().slice(0,300),audio:au||'',mime:mt||''};savePend();$('sv'+i).dataset.id=id;$('sv'+i).textContent=' ⏳ 存檔中…';sendPend();
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);PEND[id]={src:'shadow',set:SET,id,i,score:sc,heard:bestA.h.trim().slice(0,300),audio:au||'',mime:mt||''};savePend();$('sv'+i).dataset.id=id;$('sv'+i).textContent=' ⏳ 存檔中…';sendPend();
   setTimeout(()=>{const e=$('sv'+i);if(e&&e.dataset.id===id&&PEND[id])e.innerHTML=' ⚠️ 還沒存到：請按上面的「↩ 回到講義」，回到講義後會自動補存。'},8000)}
 let PEND={};try{PEND=JSON.parse(localStorage.getItem('shPend')||'{}')}catch(_){}
 function savePend(){try{const o={};for(const k in PEND)o[k]=Object.assign({},PEND[k],{audio:''});localStorage.setItem('shPend',JSON.stringify(o))}catch(_){}}
 function sendPend(){try{if(window.opener&&!window.opener.closed)Object.values(PEND).forEach(m=>window.opener.postMessage(m,'*'))}catch(_){}}
 setInterval(sendPend,5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sendPend()});window.addEventListener('focus',sendPend);
-window.addEventListener('message',e=>{const d=e.data||{};if(d.src==='shadowAck'){if(d.ok&&d.id){delete PEND[d.id];savePend()}const e=$('sv'+d.i);if(e&&(!d.id||e.dataset.id===d.id))e.textContent=d.ok?' ✅ 已記錄':' ⚠️ 沒有記錄到，請再唸一次';}
+window.addEventListener('message',e=>{const d=e.data||{};if(d.set&&d.set!==SET)return;if(d.src==='shadowAck'){if(d.ok&&d.id){delete PEND[d.id];savePend()}const e=$('sv'+d.i);if(e&&(!d.id||e.dataset.id===d.id))e.textContent=d.ok?' ✅ 已記錄':' ⚠️ 沒有記錄到，請再唸一次';}
   if(d.src==='shadowBest'&&d.teacher)$('hubBtn').classList.add('on');
   if(d.src==='shadowBest'&&d.best){Object.entries(d.best).forEach(([i,s])=>{best[i]=s;const c=$('c'+i);if(c)c.classList.toggle('pass',s>=80)});$('done').textContent=Object.values(best).filter(x=>x>=80).length}});
-try{if(window.opener)window.opener.postMessage({src:'shadowHello'},'*')}catch(_){}sendPend();
+try{if(window.opener)window.opener.postMessage({src:'shadowHello',set:SET},'*')}catch(_){}sendPend();
 $('backBtn').onclick=()=>{try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return}}catch(_){}history.back()};
 </script><script>/* 沒有從講義打開時提醒 */
-window.addEventListener('load',()=>{if(!window.opener){const w=document.getElementById('warn');w.innerHTML='<div class="warn">📌 這個練習室要從 <b>Unit 4 講義 → 第 5 區「🎤 打開跟讀練習室」</b> 按鈕打開，成績才會記錄到你的學校帳號。直接打開也可以練習，但不會記錄。</div>'+w.innerHTML}});
+window.addEventListener('load',()=>{if(!window.opener){const w=document.getElementById('warn');w.innerHTML='<div class="warn">📌 這個練習室要從 <b>Unit 4 講義 → '+(SET===2?'第 10 區 Shadowing 2':'第 5 區 Shadowing')+'「🎤 打開跟讀練習室」</b> 按鈕打開，成績才會記錄到你的學校帳號。直接打開也可以練習，但不會記錄。</div>'+w.innerHTML}});
 </script>
 </body></html>
+
 
 
 
