@@ -105,6 +105,10 @@ async function playAll(b){if(!S)return;if(b.dataset.on){allRun++;S.cancel();b.da
   if(id===allRun){b.dataset.on='';b.textContent='▶ 全篇聽 Listen all';document.querySelectorAll('.card.reading').forEach(x=>x.classList.remove('reading'))}}
 function focusCard(i){document.querySelectorAll('.card.now').forEach(c=>c.classList.remove('now'));$('c'+i).classList.add('now')}
 const UA=navigator.userAgent,IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||(/Safari/.test(UA)&&!/Chrome|Chromium|CriOS|Edg|Android|FxiOS/.test(UA));
+/* iPhone：麥克風串流整頁只開一次、不關掉（每次關掉再重開，下一次語音辨識會被中斷 aborted） */
+let SHARED=null;function micStream(){if(SHARED&&SHARED.getAudioTracks().some(t=>t.readyState==='live'))return Promise.resolve(SHARED);
+  return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>(SHARED=st))}
+window.addEventListener('pagehide',()=>{try{SHARED&&SHARED.getTracks().forEach(t=>t.stop())}catch(_){}});
 let NOREC=false;try{NOREC=localStorage.getItem('shNoRec')==='1'}catch(_){}
 function record(i,btn,retry){if(!REC){warn('⚠️ 這個瀏覽器不能做發音檢查，請改用 Chrome 或 Edge。');return}
   if(busy)return;busy=true;focusCard(i);if(S)S.cancel();PL.pause();
@@ -119,7 +123,7 @@ function record(i,btn,retry){if(!REC){warn('⚠️ 這個瀏覽器不能做發�
   const arm=()=>{clearTimeout(tSil);tSil=setTimeout(stop,got?1800:9000)};
   res.innerHTML='⏳ 準備麥克風…';btn.classList.add('on');btn.textContent='⏺ 錄音中… 按這裡結束';btn.onclick=stop;
   r.onstart=()=>{started=true;res.innerHTML='🔴 <b>現在請開始唸</b>（唸完停一下就會自動結束）';arm();tMax=setTimeout(stop,20000);
-    if(!NOREC&&navigator.mediaDevices&&window.MediaRecorder){navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>{if(ended){st.getTracks().forEach(t=>t.stop());return}
+    if(!NOREC&&navigator.mediaDevices&&window.MediaRecorder){micStream().then(st=>{if(ended)return;
       stream=st;usedRec=true;try{mr=new MediaRecorder(st,{audioBitsPerSecond:32000})}catch(_){mr=new MediaRecorder(st)}mr.ondataavailable=ev=>chunks.push(ev.data);mr.start()}).catch(()=>{})}};
   r.onresult=ev=>{got=true;const R=[...ev.results];lastTxt=R.map(x=>x[0].transcript).join(' ').replace(/\s+/g,' ').trim();res.innerHTML='🎧 '+lastTxt.replace(/</g,'&lt;');
     const head=R.slice(0,-1).map(x=>x[0].transcript).join(' '),last=R[R.length-1];alts=[];for(let k=0;k<last.length;k++)alts.push((head+' '+last[k].transcript).trim());arm()};
@@ -128,20 +132,18 @@ function record(i,btn,retry){if(!REC){warn('⚠️ 這個瀏覽器不能做發�
   r.onend=()=>{ended=true;clearTimeout(tSil);clearTimeout(tMax);btn.classList.remove('on');btn.textContent='🎤 再唸一次';btn.onclick=null;
     busy=false;const list=alts.length?alts:(lastTxt?[lastTxt]:[]);
     if(!started&&!got&&(lastErr==='aborted'||lastErr==='audio-capture')){
-      if(stream)stream.getTracks().forEach(t=>t.stop());
       if(!retry){res.innerHTML='⏳ 麥克風重新準備中…';setTimeout(()=>record(i,btn,1),600);return}
-      res.innerHTML='🔄 麥克風剛剛被切換（例如先按了「聽」），<b>請再按一次 🎤</b> 就可以唸了。';return}
+      res.innerHTML=`🔄 手機的麥克風卡住了。按下面按鈕重新整理（已記錄的分數不會不見），會直接回到第 ${i+1} 句。<br><button class="b-rec" style="margin-top:8px" onclick="reloadAt(${i})">🔄 重新整理，接著唸第 ${i+1} 句</button>`;return}
     if(mr&&mr.state!=='inactive'){mr.onstop=()=>{const mt=mr.mimeType||'audio/mp4',bl=new Blob(chunks,{type:mt});audio[i]=URL.createObjectURL(bl);document.querySelector(`[data-me="${i}"]`).style.display='';
-        if(stream)stream.getTracks().forEach(t=>t.stop());
         if(list.length){const fr=new FileReader();fr.onload=()=>grade(i,list,String(fr.result).split(',')[1]||'',mt);fr.onerror=()=>grade(i,list);fr.readAsDataURL(bl)}};
       try{mr.stop()}catch(_){if(list.length)grade(i,list)}if(list.length)return}
-    else if(stream)setTimeout(()=>stream.getTracks().forEach(t=>t.stop()),300);
     if(list.length){grade(i,list);return}
     if(usedRec&&!NOREC){NOREC=true;try{localStorage.setItem('shNoRec','1')}catch(_){}
       res.innerHTML='🔧 這支手機不能同時「錄音」和「AI 聽發音」，已自動改成只做 AI 發音檢查（不保留錄音）。<b>請再按一次 🎤 唸一次。</b>';return}
     res.innerHTML='😶 AI 沒有聽到你的聲音。請：① 看到 🔴「現在請開始唸」再開口 ② 手機拿近一點、大聲一點 ③ 關掉其他用麥克風的 App（例如 LINE 通話），再試一次。'+(lastErr?' <small class="muted">（'+lastErr+'）</small>':'')};
   const go=()=>{try{r.start()}catch(err){busy=false;btn.classList.remove('on');btn.textContent='🎤 跟著唸';btn.onclick=null;res.innerHTML='⚠️ 麥克風還沒準備好，請再按一次 🎤。'}};
   if(switched)setTimeout(go,250);else go()}
+function reloadAt(i){try{sessionStorage.setItem('shGo',String(i))}catch(_){}location.reload()}
 function grade(i,alts,au,mt){const toks=tokens(SENTS[i][0]).filter(t=>t.key);const tk=toks.map(t=>t.key);
   let bestA=null;for(const h of alts){const ok=align(tk,norm(h));const sc=Math.round(ok.filter(Boolean).length*100/tk.length);if(!bestA||sc>bestA.sc)bestA={sc,ok,h}}
   const spans=[...$('e'+i).querySelectorAll('.w')];let k=0;spans.forEach(s=>{const key=norm(s.textContent).join('');s.className='w';if(!key)return;s.classList.add(bestA.ok[k]?'ok':'bad');k++});
@@ -158,6 +160,7 @@ window.addEventListener('message',e=>{const d=e.data||{};if(d.set&&d.set!==SET)r
   if(d.src==='shadowBest'&&d.teacher)$('hubBtn').classList.add('on');
   if(d.src==='shadowBest'&&d.best){Object.entries(d.best).forEach(([i,s])=>{best[i]=s;const c=$('c'+i);if(c)c.classList.toggle('pass',s>=80)});$('done').textContent=Object.values(best).filter(x=>x>=80).length}});
 try{if(window.opener)window.opener.postMessage({src:'shadowHello',set:SET},'*')}catch(_){}sendPend();
+try{const g=sessionStorage.getItem('shGo');if(g!=null){sessionStorage.removeItem('shGo');setTimeout(()=>{const c=$('c'+g);if(c){focusCard(+g);c.scrollIntoView({block:'center'});$('r'+g).className='res show';$('r'+g).innerHTML='✅ 重新整理好了，按 🎤 唸這一句。'}},300)}}catch(_){}
 $('backBtn').onclick=()=>{try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return}}catch(_){}history.back()};
 </script><script>/* 沒有從講義打開時提醒 */
 window.addEventListener('load',()=>{if(!window.opener){const w=document.getElementById('warn');w.innerHTML='<div class="warn">📌 這個練習室要從 <b>Unit 4 講義 → '+(SET===2?'第 10 區 Shadowing 2':'第 5 區 Shadowing')+'「🎤 打開跟讀練習室」</b> 按鈕打開，成績才會記錄到你的學校帳號。直接打開也可以練習，但不會記錄。</div>'+w.innerHTML}});
