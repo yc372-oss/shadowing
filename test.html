@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPhone 錄音測試</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:#13253f;color:#13253f;padding:12px}
+.c{background:#fffaf2;border-radius:18px;padding:14px;margin:0 auto 12px;max-width:560px}
+h1{font-size:20px;margin:0 0 6px}p{margin:6px 0;line-height:1.5;font-size:15px}
+.say{font-size:22px;font-weight:800;color:#6b3fd1;margin:8px 0}
+button{font:inherit;font-weight:800;font-size:17px;border:0;border-radius:14px;padding:14px;margin:5px 0;width:100%;cursor:pointer}
+.a{background:#ffc23d}.b{background:#ef8f86}.c2{background:#8fd3c4}.d{background:#e9e1cf}
+#log{font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;background:#1d1d1f;color:#d6f5d6;border-radius:12px;padding:10px;min-height:120px;max-height:55vh;overflow:auto}
+.on{outline:4px solid #e53935}
+</style></head><body>
+<div class="c"><h1>🧪 iPhone 錄音測試（老師用）</h1>
+<p>每按一個按鈕就唸一次下面這句（看到 <b>🔴 開始唸</b> 再唸）：</p>
+<div class="say">I like digital money.</div>
+<p><b>請照順序做：</b><br>① 按 <b>A</b> 唸 3 次 → ② 重新整理頁面 → 按 <b>B</b> 唸 3 次 → ③ 重新整理 → 按 <b>C</b> 唸 3 次 → ④ 截圖下面黑色的紀錄傳給 Claude。<br>（每做完一組可以先截一次圖，紀錄太長可以往下捲。）</p>
+<button class="a" id="A">A　只用 AI 辨識（不錄音）</button>
+<button class="b" id="B">B　先開麥克風錄音，再 AI 辨識</button>
+<button class="c2" id="C">C　只辨識，但重複使用同一個辨識器</button>
+<button class="d" id="T">🔊 測試念英文（中間按一次）</button>
+</div>
+<div class="c"><div id="log"></div></div>
+<script>
+const $=id=>document.getElementById(id),L=$('log');let t0=Date.now(),n={A:0,B:0,C:0},busy=false,shared=null;
+function log(s){const t=((Date.now()-t0)/1000).toFixed(1);L.textContent+=`[${t}s] ${s}\n`;L.scrollTop=L.scrollHeight}
+const REC=window.SpeechRecognition||window.webkitSpeechRecognition;
+log('UA: '+navigator.userAgent.replace(/Mozilla\/5.0 /,'').slice(0,120));
+log('SpeechRecognition: '+(REC?'有':'沒有')+' · audioSession: '+(navigator.audioSession?navigator.audioSession.type:'不支援')+' · MediaRecorder: '+(window.MediaRecorder?'有':'沒有'));
+function wire(r,tag,done){
+  let got='',fin=false;const end=()=>{if(fin)return;fin=true;done(got)};
+  r.onstart=()=>log(tag+' start → 🔴 開始唸');r.onaudiostart=()=>log(tag+' audiostart');r.onspeechstart=()=>log(tag+' speechstart');
+  r.onresult=e=>{got=[...e.results].map(x=>x[0].transcript).join(' ');log(tag+' result: '+got+([...e.results].some(x=>x.isFinal)?' (final)':''))};
+  r.onnomatch=()=>log(tag+' nomatch');r.onerror=e=>log(tag+' ❌ error: '+e.error);r.onend=()=>{log(tag+' end');end()};
+  setTimeout(()=>{if(!fin){log(tag+' ⏱ 10 秒沒結束，強制停止');try{r.abort()}catch(_){}setTimeout(end,800)}},10000);
+}
+function finish(tag,btn,got,extra){busy=false;btn.classList.remove('on');log(`${tag} ⇒ ${got?'✅ 有收到字':'⚠️ 沒收到任何字'}${extra||''}\n`)}
+function mk(){const r=new REC();r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=1;return r}
+$('A').onclick=()=>{if(busy||!REC)return;busy=true;const b=$('A');b.classList.add('on');const tag=`A#${++n.A}`;
+  const r=mk();wire(r,tag,got=>finish(tag,b,got));try{r.start()}catch(e){log(tag+' start 失敗：'+e.message);finish(tag,b,'')}};
+$('C').onclick=()=>{if(busy||!REC)return;busy=true;const b=$('C');b.classList.add('on');const tag=`C#${++n.C}`;
+  if(!shared)shared=mk();wire(shared,tag,got=>finish(tag,b,got));try{shared.start()}catch(e){log(tag+' start 失敗：'+e.message);finish(tag,b,'')}};
+$('B').onclick=async()=>{if(busy||!REC)return;busy=true;const b=$('B');b.classList.add('on');const tag=`B#${++n.B}`;
+  let st=null,mr=null,chunks=[];
+  try{st=await navigator.mediaDevices.getUserMedia({audio:true});log(tag+' 麥克風 OK');mr=new MediaRecorder(st);mr.ondataavailable=e=>chunks.push(e.data);mr.start();log(tag+' 錄音開始 ('+(mr.mimeType||'?')+')')}
+  catch(e){log(tag+' 麥克風失敗：'+e.name)}
+  const r=mk();wire(r,tag,got=>{
+    const stopAll=()=>{if(st)setTimeout(()=>st.getTracks().forEach(t=>t.stop()),300)};
+    if(mr&&mr.state!=='inactive'){mr.onstop=()=>{const sz=chunks.reduce((a,c)=>a+c.size,0);stopAll();finish(tag,b,got,` · 錄音 ${Math.round(sz/1024)} KB`)};mr.stop()}else{stopAll();finish(tag,b,got)}});
+  try{r.start()}catch(e){log(tag+' start 失敗：'+e.message)}};
+$('T').onclick=()=>{const S=speechSynthesis;try{S.cancel()}catch(_){}const u=new SpeechSynthesisUtterance('I like digital money.');u.lang='en-US';u.onstart=()=>log('🔊 念英文 start');u.onend=()=>log('🔊 念英文 end');u.onerror=e=>log('🔊 ❌ '+e.error);window._u=u;S.speak(u)};
+</script></body></html>
