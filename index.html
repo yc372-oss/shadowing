@@ -190,6 +190,17 @@ $('backBtn').onclick=()=>{try{if(window.opener&&!window.opener.closed){window.op
 </script><script>/* 沒有從講義打開時提醒 */
 window.addEventListener('load',()=>{if(!window.opener){const w=document.getElementById('warn');w.innerHTML='<div class="warn">📌 這個練習室要從 <b>Unit 4 講義 → '+(SET===2?'第 10 區 Shadowing 2':'第 5 區 Shadowing')+'「🎤 打開跟讀練習室」</b> 按鈕打開，成績才會記錄到你的學校帳號。直接打開也可以練習，但不會記錄。</div>'+w.innerHTML}});
 </script>
+<script>/* iPhone 修正（12/2 老師用測試頁確認）：iPhone 在「播放模式」念英文後，語音辨識就收不到聲音（重新整理也不會好）；
+   維持「錄音模式」(play-and-record)＋保持一條麥克風串流開著，念英文和語音辨識就都正常。 */
+(function(){if(typeof IOS==='undefined'||!IOS)return;
+  const rec=()=>{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(_){}};
+  let KEEP=null,asking=false;
+  function keep(){if(KEEP&&KEEP.getAudioTracks().some(t=>t.readyState==='live'))return;if(asking||!navigator.mediaDevices)return;asking=true;
+    navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{KEEP=s}).catch(()=>{}).finally(()=>{asking=false;rec()})}
+  window.audioMode=function(){rec()};   /* 不再切成 playback／auto */
+  document.addEventListener('click',e=>{if(e.target.closest('button')){rec();keep()}},true);
+  rec();
+})();</script>
 </body></html>
 
 
