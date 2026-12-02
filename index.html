@@ -109,7 +109,7 @@ const UA=navigator.userAgent,IOS=/iPad|iPhone|iPod/.test(UA)||(navigator.platfor
 let SHARED=null;function micStream(){if(SHARED&&SHARED.getAudioTracks().some(t=>t.readyState==='live'))return Promise.resolve(SHARED);
   return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(st=>(SHARED=st))}
 window.addEventListener('pagehide',()=>{try{SHARED&&SHARED.getTracks().forEach(t=>t.stop())}catch(_){}});
-let NOREC=false;try{NOREC=localStorage.getItem('shNoRec')==='1'}catch(_){}
+let NOREC=false;try{NOREC=localStorage.getItem('shNoRec2')==='1'}catch(_){}
 function record(i,btn,retry){if(!REC){warn('⚠️ 這個瀏覽器不能做發音檢查，請改用 Chrome 或 Edge。');return}
   if(busy)return;busy=true;focusCard(i);if(S)S.cancel();PL.pause();
   const res=$('r'+i);res.className='res show';
@@ -131,14 +131,14 @@ function record(i,btn,retry){if(!REC){warn('⚠️ 這個瀏覽器不能做發�
     if(m)warn(m+' <small>（'+ev.error+'）</small>')};
   r.onend=()=>{ended=true;clearTimeout(tSil);clearTimeout(tMax);btn.classList.remove('on');btn.textContent='🎤 再唸一次';btn.onclick=null;
     busy=false;const list=alts.length?alts:(lastTxt?[lastTxt]:[]);
-    if(!started&&!got&&(lastErr==='aborted'||lastErr==='audio-capture')){
-      if(!retry){res.innerHTML='⏳ 麥克風重新準備中…';setTimeout(()=>record(i,btn,1),600);return}
+    if(!got&&(lastErr==='aborted'||lastErr==='audio-capture')){
+      if(!retry){res.innerHTML='⏳ 麥克風重新準備中…';setTimeout(()=>record(i,btn,1),900);return}
       res.innerHTML=`🔄 手機的麥克風卡住了。按下面按鈕重新整理（已記錄的分數不會不見），會直接回到第 ${i+1} 句。<br><button class="b-rec" style="margin-top:8px" onclick="reloadAt(${i})">🔄 重新整理，接著唸第 ${i+1} 句</button>`;return}
     if(mr&&mr.state!=='inactive'){mr.onstop=()=>{const mt=mr.mimeType||'audio/mp4',bl=new Blob(chunks,{type:mt});audio[i]=URL.createObjectURL(bl);document.querySelector(`[data-me="${i}"]`).style.display='';
         if(list.length){const fr=new FileReader();fr.onload=()=>grade(i,list,String(fr.result).split(',')[1]||'',mt);fr.onerror=()=>grade(i,list);fr.readAsDataURL(bl)}};
       try{mr.stop()}catch(_){if(list.length)grade(i,list)}if(list.length)return}
     if(list.length){grade(i,list);return}
-    if(usedRec&&!NOREC){NOREC=true;try{localStorage.setItem('shNoRec','1')}catch(_){}
+    if(usedRec&&!NOREC){NOREC=true;try{localStorage.setItem('shNoRec2','1')}catch(_){}
       res.innerHTML='🔧 這支手機不能同時「錄音」和「AI 聽發音」，已自動改成只做 AI 發音檢查（不保留錄音）。<b>請再按一次 🎤 唸一次。</b>';return}
     res.innerHTML='😶 AI 沒有聽到你的聲音。請：① 看到 🔴「現在請開始唸」再開口 ② 手機拿近一點、大聲一點 ③ 關掉其他用麥克風的 App（例如 LINE 通話），再試一次。'+(lastErr?' <small class="muted">（'+lastErr+'）</small>':'')};
   const go=()=>{try{r.start()}catch(err){busy=false;btn.classList.remove('on');btn.textContent='🎤 跟著唸';btn.onclick=null;res.innerHTML='⚠️ 麥克風還沒準備好，請再按一次 🎤。'}};
