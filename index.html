@@ -195,8 +195,11 @@ window.addEventListener('load',()=>{if(!window.opener){const w=document.getEleme
 (function(){if(typeof IOS==='undefined'||!IOS)return;
   const rec=()=>{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(_){}};
   let KEEP=null,asking=false;
-  function keep(){if(KEEP&&KEEP.getAudioTracks().some(t=>t.readyState==='live'))return;if(asking||!navigator.mediaDevices)return;asking=true;
+  const _stop=MediaStreamTrack.prototype.stop;
+  function keep(){if(KEEP&&KEEP.getAudioTracks().some(t=>t.readyState==='live'&&!t.muted))return;if(KEEP){KEEP.getTracks().forEach(t=>_stop.call(t));KEEP=null}if(asking||!navigator.mediaDevices)return;asking=true;
     navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{KEEP=s}).catch(()=>{}).finally(()=>{asking=false;rec()})}
+  /* 每唸完一句（錄音的麥克風關掉）就重新打開保持用的麥克風，讓下一句直接按「跟著唸」也跟「先聽再唸」一樣 */
+  MediaStreamTrack.prototype.stop=function(){_stop.call(this);if(!(KEEP&&KEEP.getTracks().includes(this)))setTimeout(()=>{rec();keep()},400)};
   window.audioMode=function(){rec()};   /* 不再切成 playback／auto */
   /* 直接按「跟著唸」時不要另開麥克風：iPhone 同時開兩條麥克風會把錄音那條靜音，辨識就聽不到 */
   document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rec();if(!/🎤|⏺|唸|錄音/.test(b.textContent))keep()},true);
