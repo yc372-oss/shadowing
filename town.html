@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hello Town 英文小鎮闖關</title></head>
+<body style="margin:0;background:#2a1f4a;color:#fff;font:700 22px sans-serif;text-align:center;padding-top:38vh">
+<div id="m">🏡 Hello Town<br><br>載入中 Loading…</div>
+<script>
+var V='town-app-v1',U='https://script.google.com/macros/s/AKfycbxWYPkYb_3nl1UDuL343Br-tsvmZKYE_7eJqIfIo96kD5QBqPyGCckeSV6hCOleDg/exec?p='+V;
+function go(h){document.open();document.write(h);document.close()}
+fetch(U).then(function(r){return r.json()}).then(function(p){if(p&&p.html)go(p.html);else throw 0}).catch(function(){document.getElementById('m').innerHTML='載入失敗 😢<br><br><a href="" style="color:#ffd43b">按這裡重新整理</a>'});
+</script></body></html>
